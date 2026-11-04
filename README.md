@@ -135,7 +135,7 @@ npx web-ext lint --source-dir dist/firefox  # Check the Firefox rules (after the
 
 ## License
 
-[GPL-3.0](LICENSE). You can use, change and share this code. If you share a changed version, it must also be GPL-3.0 and include its source code.
+[AGPL-3.0-or-later](LICENSE). You can use, change and share this code. If you share a changed version, or run it for others over a network, it must also be AGPL-3.0 and include its source code.
 
 ---
 
