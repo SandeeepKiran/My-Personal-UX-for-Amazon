@@ -6,7 +6,9 @@ example the price for each 100 g and a link to the price history.
 
 Version 5.3.0 · Chrome · Edge · Firefox · amazon.in and amazon.com
 
-[![Watch the 22-second video](docs/media/promo-preview.gif)](docs/media/promo.mp4)
+[![Watch the 22-second launch video](brag-output/brag.gif)](brag-output/brag.mp4)
+
+*[Full video with sound (MP4)](brag-output/brag.mp4) · [Poster](brag-output/brag.jpg) · Earlier video: [docs/media/promo.mp4](docs/media/promo.mp4)*
 
 *Click the preview to watch the video with sound.*
 

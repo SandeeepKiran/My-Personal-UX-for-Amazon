@@ -1,0 +1,301 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Elemental Sight - launch video stage</title>
+<style>
+  :root { --ink:#0a0e1a; --ink2:#141a2e; --gold:#ffc94d; --gold2:#ffe7a3; --cyan:#7fe9ff; --text:#eef1f8; --dim:#9aa3ba; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; color: var(--text); }
+  #bg { position:absolute; inset:0; background:
+        radial-gradient(1200px 800px at 75% 45%, #1b2442 0%, transparent 70%),
+        radial-gradient(900px 700px at 10% 90%, #1a1630 0%, transparent 70%), var(--ink); }
+  .mote { position:absolute; width:6px; height:6px; border-radius:50%; background:var(--gold2);
+          box-shadow:0 0 12px 3px rgba(255,201,77,.6); }
+  #frame { position:absolute; left:620px; top:140px; width:1240px; height:811px; border-radius:18px; overflow:hidden;
+           background:#fff; box-shadow:0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08); transform-origin: 50% 50%; }
+  #chrome { position:absolute; left:0; top:0; right:0; height:36px; background:#202638; display:flex; align-items:center; gap:8px; padding-left:16px; z-index:5; }
+  #chrome i { width:12px; height:12px; border-radius:50%; background:#3a4258; display:block; }
+  #url { margin-left:18px; height:22px; width:420px; border-radius:11px; background:#121726; color:#aab2c8; font-size:13px; line-height:22px; padding-left:14px; font-family:"Segoe UI", sans-serif; }
+  #page { position:absolute; left:0; top:36px; width:1240px; height:775px; overflow:hidden; background:#fff; }
+  .shot { position:absolute; left:0; top:0; width:1440px; height:900px; transform-origin:0 0; }
+  .shot img { position:absolute; left:0; top:0; width:1440px; height:900px; }
+  .glow { position:absolute; border:3px solid var(--gold); border-radius:10px; background:rgba(255,201,77,.10);
+          box-shadow:0 0 18px 2px rgba(255,201,77,.85), 0 0 60px 10px rgba(255,201,77,.35); }
+  #dim { position:absolute; inset:0; background:var(--ink); pointer-events:none; }
+  #wave { position:absolute; border-radius:50%; border:4px solid var(--cyan);
+          box-shadow:0 0 30px 8px rgba(127,233,255,.7), inset 0 0 40px 6px rgba(127,233,255,.35); }
+  #cursor { position:absolute; width:34px; height:34px; z-index:10; }
+  #clickring { position:absolute; border-radius:50%; border:3px solid #fff; }
+  .scene { position:absolute; left:84px; top:0; width:500px; height:1080px; display:flex; flex-direction:column; justify-content:center; gap:22px; }
+  .kick { font-size:22px; letter-spacing:.24em; text-transform:uppercase; color:var(--cyan); font-weight:600; }
+  .h { font-size:70px; line-height:1.04; font-weight:700; letter-spacing:-.01em; }
+  .sub { font-size:30px; line-height:1.3; color:var(--dim); font-weight:500; }
+  .gold { color:var(--gold); }
+  .title { font-size:84px; line-height:1.12; padding-bottom:.06em; font-weight:800; letter-spacing:-.015em;
+           background:linear-gradient(100deg,#fff3c9 0%,var(--gold) 45%,#ff9f43 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tags { display:flex; flex-direction:column; gap:14px; margin-top:6px; }
+  .tag { align-self:flex-start; font-size:26px; font-weight:600; padding:10px 18px; border-radius:12px;
+         background:rgba(255,201,77,.10); border:2px solid rgba(255,201,77,.75); color:var(--gold2); }
+  .line { will-change: transform, opacity; }
+  #outro { position:absolute; left:110px; top:0; width:1120px; height:1080px; display:flex; flex-direction:column; justify-content:center; gap:20px; }
+  #outro .row { display:flex; align-items:center; gap:26px; }
+  #outro img.icon { width:104px; height:104px; filter:drop-shadow(0 0 24px rgba(127,233,255,.45)); }
+  #outro .title { font-size:100px; white-space:nowrap; }
+  #outro .h { font-size:56px; }
+  .pill { display:inline-block; font-size:26px; font-weight:600; padding:8px 18px; border-radius:999px; border:2px solid rgba(127,233,255,.55); color:var(--cyan); margin-right:10px; }
+  #popwrap { position:absolute; left:1270px; top:90px; width:440px; height:900px; border-radius:22px; overflow:hidden; background:#fff;
+             box-shadow:0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1), 0 0 80px rgba(127,233,255,.18); }
+  #popwrap img { position:absolute; left:0; top:0; width:440px; }
+  #fade { position:absolute; inset:0; background:var(--ink); pointer-events:none; }
+</style></head>
+<body>
+<div id="bg"></div>
+<div id="motes"></div>
+
+<div id="frame">
+  <div id="chrome"><i></i><i></i><i></i><div id="url">amazon.in</div></div>
+  <div id="page">
+    <div class="shot" id="s_product_off"><img src="shots/product_off.png"></div>
+    <div class="shot" id="s_product_on"><img src="shots/product_on.png"></div>
+    <div class="shot" id="s_search_off"><img src="shots/search_off.png"></div>
+    <div class="shot" id="s_search_on"><img src="shots/search_on.png"></div>
+    <div class="shot" id="s_cart_on"><img src="shots/cart_on.png"></div>
+    <div id="wave"></div>
+    <div id="dim"></div>
+    <div id="clickring"></div>
+    <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L4 20 L9 15.5 L12.5 22.5 L15.5 21 L12 14 L19 14 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<!-- Scene text. Each .line reveals in order. -->
+<div class="scene" id="t1">
+  <div class="kick line">Amazon, as usual</div>
+  <div class="h line">The price says ₹899.</div>
+  <div class="h line gold">Look closer.</div>
+</div>
+<div class="scene" id="t2">
+  <div class="kick line">One click</div>
+  <div class="title line">Elemental Sight</div>
+  <div class="sub line">My Personal UX for Amazon. It shows what the page hides.</div>
+</div>
+<div class="scene" id="t3">
+  <div class="kick line">Product page</div>
+  <div class="h line">See the real price.</div>
+  <div class="tags">
+    <div class="tag line">+₹40 delivery fee, by the price</div>
+    <div class="tag line">₹50 coupon, applied for you</div>
+    <div class="tag line">Keepa + Price History</div>
+    <div class="tag line">Third-party seller, named</div>
+  </div>
+</div>
+<div class="scene" id="t4">
+  <div class="kick line">Search</div>
+  <div class="h line">Compare by the 100&nbsp;g.</div>
+  <div class="sub line">Sponsored results gone. Few ratings flagged.</div>
+</div>
+<div class="scene" id="t5">
+  <div class="kick line">Cart</div>
+  <div class="h line">Know what earns cashback.</div>
+  <div class="sub line">Tracked or not, item by item. Delivery fees in red.</div>
+</div>
+<div id="outro">
+  <div class="row line"><img class="icon" src="assets/icon128.png"><div class="title">Elemental Sight</div></div>
+  <div class="h line">See what Amazon hides.</div>
+  <div class="line"><span class="pill">Chrome</span><span class="pill">Edge</span><span class="pill">Firefox</span></div>
+  <div class="sub line">amazon.in + amazon.com · No data leaves your browser.</div>
+  <div class="sub line" style="color:#fff">Made with ❤️ by Mousy!</div>
+</div>
+<div id="popwrap"><img src="shots/popup_settings.png"></div>
+<div id="fade"></div>
+
+<script>
+// Every frame is a pure function of time t (seconds). render.py calls renderFrame(t).
+const W = 1240, H = 775, BASE = W / 1440;
+const B = window.BOXES || {};
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const lerp = (a, b, x) => a + (b - a) * x;
+const $ = id => document.getElementById(id);
+const FAB = { x: 1388, y: 848 };   // Center of the round settings button, page px.
+
+// Glow boxes, in page px, with the time each one lights up.
+const GLOWS = {
+  s_product_on: [["seller", 4.3], ["fee", 4.6], ["coupon", 4.9], ["actions", 8.3]].map(([k, t]) => [B.product_on?.[k], t]),
+  s_search_on: [[B.search_on?.unit, 12.4], [B.search_on?.few, 12.8]],
+  s_cart_on: [[B.cart_on?.banner, 15.0], [B.cart_on?.list, 15.4], [B.cart_on?.fee, 15.8]],
+};
+for (const [id, list] of Object.entries(GLOWS)) {
+  for (const item of list) {
+    if (!item[0]) continue;
+    const g = document.createElement("div");
+    g.className = "glow";
+    const p = 6, r = item[0];
+    Object.assign(g.style, { left: (r.x - p) + "px", top: (r.y - p) + "px", width: (r.width + 2 * p) + "px", height: (r.height + 2 * p) + "px" });
+    g.dataset.t = item[1];
+    $(id).appendChild(g);
+  }
+}
+
+// Motes: fixed seeds, so each frame is the same on every render.
+const motes = [];
+for (let i = 0; i < 26; i++) {
+  const m = document.createElement("div");
+  m.className = "mote";
+  $("motes").appendChild(m);
+  const s = Math.sin(i * 91.7) * 43758.5453;
+  const r = s - Math.floor(s);
+  motes.push({ el: m, x: (i * 137.5) % 1920, y0: (r * 1400) % 1080, sp: 14 + r * 26, ph: i * 1.3, sz: .5 + r });
+}
+
+function camera(id, z, fx, fy) {
+  const S = BASE * z;
+  let tx = W / 2 - fx * S, ty = H / 2 - fy * S;
+  tx = clamp(tx, W - 1440 * S, 0); ty = clamp(ty, H - 900 * S, 0);
+  $(id).style.transform = `translate(${tx}px,${ty}px) scale(${S})`;
+  return { S, tx, ty };
+}
+
+function show(id, o) { $(id).style.opacity = o; $(id).style.visibility = o > 0.001 ? "visible" : "hidden"; }
+
+// Reveal the lines of a text block between tIn and tOut.
+function lines(id, tIn, tOut, step = .28) {
+  const els = $(id).querySelectorAll(".line");
+  const out = seg(T, tOut - .3, tOut);
+  els.forEach((el, i) => {
+    const p = eo(seg(T, tIn + i * step, tIn + i * step + .45));
+    el.style.opacity = p * (1 - out);
+    el.style.transform = `translateY(${(1 - p) * 26 - out * 14}px)`;
+  });
+  $(id).style.visibility = (T > tIn - .1 && T < tOut + .05) ? "visible" : "hidden";
+}
+
+function glows(id, T) {
+  $(id).querySelectorAll(".glow").forEach(g => {
+    const p = eo(seg(T, +g.dataset.t, +g.dataset.t + .4));
+    const breathe = .85 + .15 * Math.sin((T - g.dataset.t) * 4);
+    g.style.opacity = p * (p >= 1 ? breathe : 1);
+    g.style.transform = `scale(${lerp(1.18, 1, p)})`;
+  });
+}
+
+// A sight wave: a ring from the button. It reveals the "on" shot inside the circle.
+function wave(id, T, t0, cam) {
+  const p = eio(seg(T, t0, t0 + .9));
+  const R = p * 1900;
+  const el = $(id);
+  if (T < t0) { el.style.clipPath = "circle(0px at 0 0)"; return; }
+  el.style.clipPath = p >= 1 ? "none" : `circle(${R}px at ${FAB.x}px ${FAB.y}px)`;
+  const w = $("wave");
+  const cx = cam.tx + FAB.x * cam.S, cy = cam.ty + FAB.y * cam.S, r = R * cam.S;
+  w.style.display = p > 0 && p < 1 ? "block" : "none";
+  Object.assign(w.style, { left: (cx - r) + "px", top: (cy - r) + "px", width: 2 * r + "px", height: 2 * r + "px", opacity: 1 - seg(p, .7, 1) });
+}
+
+function cursorAt(T, path, clickT) {
+  // path: [[t, x, y], ...] in frame px.
+  const c = $("cursor");
+  if (T < path[0][0] - .2 || T > path[path.length - 1][0] + .5) { c.style.display = "none"; return; }
+  c.style.display = "block";
+  let x = path[0][1], y = path[0][2];
+  for (let i = 1; i < path.length; i++) {
+    const [t0, x0, y0] = path[i - 1], [t1, x1, y1] = path[i];
+    if (T >= t0) { const p = eio(seg(T, t0, t1)); x = lerp(x0, x1, p); y = lerp(y0, y1, p); }
+  }
+  const press = T > clickT - .08 && T < clickT + .1 ? .85 : 1;
+  c.style.left = (x - 4) + "px"; c.style.top = (y - 2) + "px"; c.style.transform = `scale(${press})`;
+  c.style.opacity = 1 - seg(T, path[path.length - 1][0] + .2, path[path.length - 1][0] + .5);
+  const ring = $("clickring"), rp = seg(T, clickT, clickT + .45);
+  ring.style.display = rp > 0 && rp < 1 ? "block" : "none";
+  const rr = 10 + rp * 40;
+  Object.assign(ring.style, { left: (x - rr) + "px", top: (y - rr) + "px", width: 2 * rr + "px", height: 2 * rr + "px", opacity: 1 - rp });
+}
+
+let T = 0;
+window.renderFrame = function (t) {
+  T = t;
+  // Background motes drift up slowly.
+  motes.forEach(m => {
+    const y = ((m.y0 - t * m.sp) % 1080 + 1080) % 1080;
+    const tw = .25 + .35 * (0.5 + 0.5 * Math.sin(t * 1.7 + m.ph));
+    m.el.style.transform = `translate(${m.x + Math.sin(t * .6 + m.ph) * 20}px,${y}px) scale(${m.sz})`;
+    m.el.style.opacity = tw * (t > 3 ? 1 : .5);
+  });
+
+  ["s_product_off", "s_product_on", "s_search_off", "s_search_on", "s_cart_on"].forEach(id => show(id, 0));
+  $("wave").style.display = "none";
+  $("dim").style.opacity = 0;
+  let cam;
+
+  // Frame entry and outro exit.
+  const fin = eo(seg(t, 0, .6)), fout = eio(seg(t, 18.0, 18.6));
+  $("frame").style.opacity = fin * (1 - fout);
+  $("frame").style.transform = `translateY(${(1 - fin) * 40}px) translateX(${fout * 160}px) scale(${1 - fout * .06})`;
+
+  if (t < 3.0) {
+    // Hook: zoom to the buy box, then back out while the cursor goes to the button.
+    const zin = eio(seg(t, .4, 1.6)), zout = eio(seg(t, 2.0, 2.7));
+    const z = 1 + .55 * zin * (1 - zout);
+    cam = camera("s_product_off", z, lerp(720, 1180, zin * (1 - zout)), lerp(450, 230, zin * (1 - zout)));
+    show("s_product_off", 1);
+    $("s_product_off").style.filter = "none";
+  } else if (t < 7.2) {
+    cam = camera("s_product_off", 1, 720, 450);
+    camera("s_product_on", 1, 720, 450);
+    show("s_product_off", 1); show("s_product_on", 1);
+    $("s_product_off").style.filter = `grayscale(${seg(t, 3.0, 3.3)}) brightness(${1 - .35 * seg(t, 3.0, 3.3)})`;
+    wave("s_product_on", t, 3.05, cam);
+    glows("s_product_on", t);
+  } else if (t < 10.8) {
+    const p = eio(seg(t, 7.2, 7.9));
+    camera("s_product_on", lerp(1, 1.62, p), lerp(720, 715, p), lerp(450, 490, p));
+    show("s_product_on", 1);
+    $("s_product_on").style.clipPath = "none";
+    glows("s_product_on", t);
+    $("dim").style.opacity = .9 * seg(t, 10.55, 10.8);
+  } else if (t < 14.4) {
+    cam = camera("s_search_off", 1, 720, 450);
+    camera("s_search_on", 1, 720, 450);
+    show("s_search_off", 1); show("s_search_on", 1);
+    $("s_search_off").style.filter = `grayscale(${seg(t, 11.4, 11.7)}) brightness(${1 - .35 * seg(t, 11.4, 11.7)})`;
+    wave("s_search_on", t, 11.45, cam);
+    glows("s_search_on", t);
+    $("dim").style.opacity = .9 * (1 - seg(t, 10.8, 11.05)) + .9 * seg(t, 14.15, 14.4);
+  } else {
+    const p = seg(t, 14.4, 18.0);
+    camera("s_cart_on", lerp(1, 1.06, p), 720, 380);
+    show("s_cart_on", 1);
+    glows("s_cart_on", t);
+    $("dim").style.opacity = .9 * (1 - seg(t, 14.4, 14.65));
+  }
+
+  // Cursor clicks the round settings button at 3.0 s and 11.4 s. Frame px.
+  const fab = (z) => [W - 52 * BASE, H - 52 * BASE];
+  const [fx, fy] = fab();
+  if (t < 4) cursorAt(t, [[1.9, 760, 520], [2.85, fx, fy], [3.3, fx, fy]], 3.0);
+  else if (t > 10.9 && t < 12.2) cursorAt(t, [[10.95, 620, 430], [11.3, fx, fy], [11.75, fx, fy]], 11.4);
+  else { $("cursor").style.display = "none"; $("clickring").style.display = "none"; }
+
+  // Text.
+  lines("t1", .35, 3.0, .5);
+  lines("t2", 3.45, 7.2, .4);
+  lines("t3", 7.4, 10.8, .38);
+  lines("t4", 11.0, 14.4, .4);
+  lines("t5", 14.6, 18.0, .4);
+  lines("outro", 18.4, 99, .3);
+
+  // Outro popup: slides in, then scrolls from the groups to the footer.
+  const pin = eo(seg(t, 18.3, 19.0));
+  const pw = $("popwrap");
+  pw.style.opacity = pin;
+  pw.style.transform = `translateX(${(1 - pin) * 220}px) rotate(${(1 - pin) * 3}deg)`;
+  pw.style.visibility = t > 18.2 ? "visible" : "hidden";
+  const imgH = 440 * 2268 / 720;           // Shown height of the popup image.
+  const start = -96, end = -(imgH - 900);   // Start below the header. End at the footer.
+  pw.querySelector("img").style.transform = `translateY(${lerp(start, end, eio(seg(t, 19.2, 21.0)))}px)`;
+
+  $("fade").style.opacity = 1 - seg(t, 0, .25) + seg(t, 21.3, 21.6);
+};
+renderFrame(0);
+</script>
+</body></html>

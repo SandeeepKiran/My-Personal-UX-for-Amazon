@@ -1,0 +1,116 @@
+{
+  "product_off": {
+    "urgency": {
+      "x": 1041,
+      "y": 206,
+      "width": 182.3,
+      "height": 35
+    },
+    "emi": {
+      "x": 436,
+      "y": 319.4,
+      "width": 558,
+      "height": 17
+    },
+    "delivery": {
+      "x": 1041,
+      "y": 174,
+      "width": 222,
+      "height": 32
+    },
+    "fab": {
+      "x": 1360,
+      "y": 820,
+      "width": 56,
+      "height": 56
+    }
+  },
+  "product_off_panel": {
+    "simple": {
+      "x": 1056,
+      "y": 435.1,
+      "width": 20,
+      "height": 20
+    }
+  },
+  "product_on": {
+    "fee": {
+      "x": 609.3,
+      "y": 349.8,
+      "width": 134.5,
+      "height": 28.2
+    },
+    "coupon": {
+      "x": 436,
+      "y": 653.7,
+      "width": 256.0,
+      "height": 57.2
+    },
+    "actions": {
+      "x": 436,
+      "y": 413.2,
+      "width": 558,
+      "height": 152.2
+    },
+    "price": {
+      "x": 436,
+      "y": 315.6,
+      "width": 558,
+      "height": 85.6
+    },
+    "seller": {
+      "x": 436,
+      "y": 267.4,
+      "width": 373.1,
+      "height": 30.2
+    },
+    "banner": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 53
+    }
+  },
+  "search_off": {
+    "sponsored": {
+      "x": 28,
+      "y": 119,
+      "width": 332.5,
+      "height": 290.5
+    }
+  },
+  "search_on": {
+    "unit": {
+      "x": 41,
+      "y": 416.5,
+      "width": 107.8,
+      "height": 30.2
+    },
+    "few": {
+      "x": 512.6,
+      "y": 396.2,
+      "width": 117.9,
+      "height": 30.2
+    }
+  },
+  "cart_on": {
+    "banner": {
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 53
+    },
+    "list": {
+      "x": 895.6,
+      "y": 46.5,
+      "width": 380,
+      "height": 131.1
+    },
+    "fee": {
+      "x": 184,
+      "y": 250,
+      "width": 238.3,
+      "height": 33
+    }
+  }
+}
