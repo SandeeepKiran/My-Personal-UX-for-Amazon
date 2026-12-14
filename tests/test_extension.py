@@ -165,6 +165,35 @@ def test_bank_offers_for_my_cards(harness):
     assert any(text.startswith("Your card, Mousy Bank Credit Card") for text in bank)
 
 
+def test_bank_offers_refresh_when_the_product_changes(harness):
+    """A new variant or product loads in the same page. Old offers must not stay."""
+    page = harness.open("/dp/B0MOUSY010")
+    assert any("Mousy Bank" in text for text in page.locator("#az-bank .az-chip").all_inner_texts())
+    other = """<div class="a-section aop-payment-offer-list"><div class="a-section">
+        <div id="aop-fullpayment-0-x" class="a-section"><span class="a-size-base">Axis Bank Credit Card</span></div>
+        <ul><li class="aop-payment-voucher-details">Flat INR 50 Instant Discount on Axis Bank Credit Card</li></ul>
+        </div></div>"""
+    page.route("**/hz/smx/offerApplication/secondaryView?asin=B0MOUSY011",
+               lambda route: route.fulfill(status=200, body=other, content_type="text/html"))
+    # Amazon changes the page in place: a new URL and a new "See all offers" link.
+    page.evaluate("""() => {
+        history.pushState(null, '', '/dp/B0MOUSY011');
+        const link = document.querySelector('[data-smx-desktop-secondary-view]');
+        link.setAttribute('data-smx-desktop-secondary-view',
+            JSON.stringify({ name: 'smx-AOP-secondary-view-0', url: '/hz/smx/offerApplication/secondaryView?asin=B0MOUSY011' }));
+        document.body.append(document.createElement('div'));
+    }""")
+    page.wait_for_timeout(800)
+    bank = page.locator("#az-bank .az-chip").all_inner_texts()
+    assert any(text.startswith("Axis Bank Credit Card: Flat INR 50") for text in bank)
+    assert not any("Mousy Bank" in text or "HDFC" in text for text in bank)
+
+    # A product with no offers: the old chips go away.
+    page.evaluate("() => { document.querySelector('#smx_feature_div').remove(); document.body.append(document.createElement('div')); }")
+    page.wait_for_timeout(500)
+    assert page.locator("#az-bank").count() == 0
+
+
 def test_minimal_ui_off_puts_buttons_in_buy_box(harness):
     page = harness.open("/dp/B0MOUSY010")
     popup = harness.popup()
@@ -278,6 +307,64 @@ def test_cashback_tracks_items_added_during_session(harness):
     cart.wait_for_timeout(200)
     assert cart.locator("#az-cashback .az-cb-recheck").inner_text() == "✓ Checked"
     assert "1 tracked" in cart.locator("#az-cashback").inner_text()
+
+
+def test_cashback_tag_counts_when_amazon_removes_it_from_the_url(harness):
+    # Amazon can remove "?tag=" from the address bar soon after the page opens.
+    # The extension must read the tag before that.
+    page = harness.context.new_page()
+    page.add_init_script("setTimeout(() => history.replaceState(null, '', location.pathname), 0)")
+    harness.open("/dp/B0MOUSY001?tag=mousy-21", page)
+    assert "tag=" not in page.url
+    assert page.locator("#az-aff-pill").inner_text().startswith("Cashback on")
+
+
+def test_cashback_new_click_with_same_tag_after_session_expired(harness):
+    # An old session with the same tag expired. A new click from the cashback site
+    # goes through an Amazon redirect page, so the referrer is amazon.in.
+    old = "Date.now() - 25 * 3600 * 1000"
+    harness.context.service_workers[0].evaluate(
+        f"chrome.storage.local.set({{ affTag: 'mousy-21', affAt: {old}, affRun: null }})")
+    page = harness.context.new_page()
+    page.goto("https://www.amazon.in/dp/B0MOUSY001?tag=mousy-21", referer="https://www.amazon.in/gp/redirect.html")
+    page.wait_for_selector("#az-fab", state="attached", timeout=10000)
+    page.wait_for_timeout(700)
+    assert page.locator("#az-aff-pill").inner_text().startswith("Cashback on")
+
+
+def test_cashback_reload_does_not_start_a_new_session(harness):
+    old = "Date.now() - 25 * 3600 * 1000"
+    page = harness.open("/dp/B0MOUSY001?tag=mousy-21")
+    harness.context.service_workers[0].evaluate(f"chrome.storage.local.set({{ affAt: {old} }})")
+    page.reload()
+    page.wait_for_selector("#az-fab", state="attached", timeout=10000)
+    page.wait_for_timeout(700)
+    assert page.locator("#az-aff-pill").inner_text() == "No cashback"
+
+
+def test_cart_panel_button_only_when_amazon_shows_the_panel(harness):
+    page = harness.open("/dp/B0MOUSY001")
+    toggle = page.locator("#az-ewc-toggle")
+    assert toggle.count() == 1
+    # Open the panel with the button. The button moves to the left edge of the panel.
+    toggle.click()
+    page.wait_for_timeout(200)
+    assert page.locator("html").get_attribute("data-az-ewc") == "open"
+    assert toggle.evaluate("n => getComputedStyle(n).right") == "130px"
+    # Amazon hides its cart panel, for example in a narrow window. Then the button has
+    # nothing to show or hide, so it goes away.
+    page.add_style_tag(content="#nav-flyout-ewc.mousy-hidden { display: none !important; }")
+    page.evaluate("() => { document.querySelector('#nav-flyout-ewc').classList.add('mousy-hidden'); document.body.append(document.createElement('div')); }")
+    page.wait_for_timeout(400)
+    assert page.locator("#az-ewc-toggle").count() == 0
+    # Also when the panel is folded.
+    page.evaluate("() => { document.documentElement.setAttribute('data-az-ewc', 'closed'); document.body.append(document.createElement('div')); }")
+    page.wait_for_timeout(400)
+    assert page.locator("#az-ewc-toggle").count() == 0
+    # Amazon shows the panel again. The button comes back.
+    page.evaluate("() => { document.querySelector('#nav-flyout-ewc').classList.remove('mousy-hidden'); document.body.append(document.createElement('div')); }")
+    page.wait_for_timeout(400)
+    assert page.locator("#az-ewc-toggle").count() == 1
 
 
 def test_cart_clips_coupon_with_hidden_collected_text(harness):

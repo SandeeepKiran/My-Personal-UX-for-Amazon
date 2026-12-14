@@ -49,6 +49,10 @@ Prefer a stable mark to an exact id:
   Navigation Timing type and `document.referrer`. A reload or a restored tab must not
   start a new session. Some cashback redirect pages send no referrer. Read the comments
   in that function before you change it.
+- **Read the tag early.** Amazon can remove `?tag=` from the address bar. `LANDING`
+  (`cashback.js`) reads the tag from the navigation entry URL at document_start.
+- **Same tag, Amazon referrer.** Some cashback links go through an Amazon redirect page.
+  If no session is live, a "navigate" with a tag starts a session, also with an Amazon referrer.
 - **PriceHistory has no link by ASIN.** The old `search?q=<ASIN>` link gives a 404. The
   button copies the product link and opens the site (since 3.4.0).
 

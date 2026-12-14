@@ -4,7 +4,7 @@
 It shows the fees that Amazon puts in small print. It also adds useful helpers, for
 example the price for each 100 g and a link to the price history.
 
-Version 5.3.0 · Chrome · Edge · Firefox · amazon.in and amazon.com
+Version 5.4.0 · Chrome · Edge · Firefox · amazon.in and amazon.com
 
 [![Watch the 22-second launch video](brag-output/brag.gif)](brag-output/brag.mp4)
 
@@ -102,9 +102,12 @@ The extension is not in a store yet. Install it from this folder.
 
 ### Firefox
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…**.
-3. Select the `manifest.json` file in this folder.
+Firefox needs its own package. Chrome and Edge use the folder as it is.
+
+1. In this folder, run `python tools/build.py`. It makes `dist/firefox/`.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…**.
+4. Select the `manifest.json` file in `dist/firefox/`.
 
 Firefox removes a temporary add-on when you close Firefox. For a permanent install,
 Mozilla must sign the extension. The steps are in [docs/release.md](docs/release.md).
