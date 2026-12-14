@@ -345,23 +345,27 @@ function parseCardOffers(html) {
         .filter(group => !(enabled('hideEmi') && /\bemi\b/i.test(group.card)));
 }
 
-// One request for each product page. The result stays in memory only, and only for this page.
-var cardOffers = { asin: null, state: 'none', groups: [] };
+// One request for each offers panel URL. The result stays in memory only, and only for this page.
+// The key is the panel URL, not the ASIN. A different variant or price gives a different URL,
+// and Amazon can change the product in the page without a new page load.
+var cardOffers = { url: null, state: 'none', groups: [] };
 
-function loadCardOffers(asin, url) {
-    if (cardOffers.asin === asin) return;
-    cardOffers = { asin, state: 'loading', groups: [] };
+function loadCardOffers(url) {
+    if (cardOffers.url === url) return;
+    cardOffers = { url, state: 'loading', groups: [] };
     // Firefox: content.fetch sends the request as the page, with the page's cookies. Chrome does that with fetch.
     const pageFetch = globalThis.content?.fetch ? globalThis.content.fetch.bind(globalThis.content) : fetch;
-    pageFetch(url, { credentials: 'include' })
+    // "no-store": do not use an old copy of the panel from the browser cache.
+    pageFetch(url, { credentials: 'include', cache: 'no-store' })
         .then(response => (response.ok ? response.text() : ''))
-        .then(html => { cardOffers = { asin, state: 'done', groups: html ? parseCardOffers(html) : [] }; })
-        .catch(() => { cardOffers = { asin, state: 'done', groups: [] }; })
-        .finally(() => {
+        .then(html => html ? parseCardOffers(html) : [])
+        .catch(() => [])
+        .then(groups => {
+            // The product changed while the request ran. Ignore this old result.
+            if (cardOffers.url !== url) return;
+            cardOffers = { url, state: 'done', groups };
             // Draw the chips again with the card names. In "Disabled" mode, draw nothing.
-            if (isOff()) return;
-            removeFeatureNodes('bank');
-            safely('bank offers', showBankOffers);
+            if (!isOff()) safely('bank offers', showBankOffers);
         });
 }
 
@@ -401,21 +405,30 @@ function cardOfferChips(box, groups, link) {
 }
 
 function showBankOffers() {
-    if (!enabled('showBankOffers') || $('[data-az-feature="bank"]')) return;
+    if (!enabled('showBankOffers')) return;
     const offers = listedBankOffers();
     const summaries = offers.length ? [] : carouselOfferCards();
     const link = offers.length ? null : allOffersLink();
-    if (link) loadCardOffers(currentAsin(), link.url);
-    if (!offers.length && !summaries.length && !(link && cardOffers.groups.length)) return;
+    if (link) loadCardOffers(link.url);
+    const groups = link && cardOffers.url === link.url ? cardOffers.groups : [];
 
-    const box = el('div', { id: 'az-bank', 'data-az-feature': 'bank' });
+    // The chips must agree with the offers on the page now. Amazon changes the product
+    // in the page (for example a new size or colour), so compare with the last draw.
+    const state = JSON.stringify([currentAsin(), offers, summaries.map(item => item.label), link?.url || '', groups, settings.myCards]);
+    const existing = $('#az-bank');
+    if (existing && existing.dataset.state === state) return;
+    existing?.remove();
+    removeFeatureNodes('bank');
+    if (!offers.length && !summaries.length && !groups.length) return;
+
+    const box = el('div', { id: 'az-bank', 'data-az-feature': 'bank', 'data-state': state });
     if (!offers.length) {
         // Cashback and other summary cards stay as they are. Bank offers come from the panel.
         for (const { node, label } of summaries) {
-            if (/\bbank\b/i.test(label) && cardOffers.groups.length) continue;
+            if (/\bbank\b/i.test(label) && groups.length) continue;
             box.append(clickableChip(label, '(click for details)', node));
         }
-        if (link && cardOffers.groups.length) cardOfferChips(box, cardOffers.groups, link);
+        if (groups.length) cardOfferChips(box, groups, link);
         hideDuplicateOffers();
     } else {
         const cards = myCardList();

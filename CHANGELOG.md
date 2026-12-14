@@ -8,6 +8,35 @@ Each `## [x.y.z]` section is the text for the GitHub release with the tag `vx.y.
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-14
+
+### Changed
+
+- **Explore menu dot colours**: Amazon Now is blue, Amazon Pay is gold, and Today's Deals
+  is red.
+- **Firefox install**: load `dist/firefox/` (made by `python tools/build.py`), not the
+  project folder. The project folder is now for Chrome and Edge only.
+
+### Fixed
+
+- **Chrome warning** "'background.scripts' requires manifest version of 2 or lower" is gone.
+  `manifest.json` now has only `service_worker`. The build adds `scripts` to the Firefox
+  package only.
+- **Cashback watch missed a cashback click** in two cases:
+  - The link went through an Amazon redirect page, the tag was the same as an old, expired
+    session, and the referrer was Amazon. The extension thought that it was a click
+    inside Amazon. Now a new page open with a tag starts a session when no session is live.
+    A reload or a restored tab still does not start a session.
+  - Amazon removed `?tag=` from the address bar before the extension read it. Now the
+    extension reads the tag from the URL that the browser first opened.
+- **Bank offer chips showed old offers or offers of another product.** The chips stayed
+  after Amazon changed the product in the page (for example a new size or colour), and the
+  offers panel could come from the browser cache. Now the chips are drawn again when the
+  offers on the page change, the panel is loaded again for each new panel URL, and an old
+  answer that comes late is ignored.
+- **Cart panel button (✕ 🛒) did nothing** when Amazon itself did not show its cart panel
+  (for example in a narrow window). Now the button shows only when Amazon shows the panel.
+
 ## [5.3.0] - 2026-10-17
 
 ### Added

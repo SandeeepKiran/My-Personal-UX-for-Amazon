@@ -6,8 +6,9 @@ Usage (from the project folder):
 Output: dist/<browser>/ (a folder you can load unpacked) and
 dist/my-personal-ux-<version>-<browser>.zip (the file for the store).
 
-The source folder works in all three browsers as it is. This script only removes the
-manifest keys that a browser does not use, so the stores show no warnings.
+The source folder is ready for Chrome and Edge as it is. Firefox needs the package from
+this script, because Firefox uses "background.scripts" and Chrome shows a warning for
+that key. The script also removes the Firefox settings from the Chrome and Edge packages.
 It does not upload anything.
 """
 
@@ -33,14 +34,13 @@ def chromium_manifest(manifest: dict) -> dict:
     """Chrome and Edge use the service worker and ignore Firefox settings."""
     out = copy.deepcopy(manifest)
     out.pop("browser_specific_settings", None)
-    out["background"] = {"service_worker": manifest["background"]["service_worker"]}
     return out
 
 
 def firefox_manifest(manifest: dict) -> dict:
     """Firefox uses background scripts. It does not support a service worker."""
     out = copy.deepcopy(manifest)
-    out["background"] = {"scripts": manifest["background"]["scripts"]}
+    out["background"] = {"scripts": [manifest["background"]["service_worker"]]}
     return out
 
 

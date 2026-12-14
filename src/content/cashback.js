@@ -6,18 +6,27 @@
 
 function currentAffiliate() { return AZ.affiliateState(session, RUN_ID); }
 
+// Read the landing URL and the navigation data at document_start.
+// Amazon can remove "?tag=" from the address bar soon after the page opens.
+// The navigation entry keeps the URL that the browser opened, so read the tag from it.
+var LANDING = (() => {
+    let entry = null;
+    try { entry = performance.getEntriesByType('navigation')[0] || null; } catch { /* No Navigation Timing API. */ }
+    let search = location.search;
+    try { if (entry?.name) search = new URL(entry.name).search || search; } catch { /* Use the address bar. */ }
+    return { tag: new URLSearchParams(search).get('tag'), navType: entry?.type || '', referrer: document.referrer };
+})();
+
 // Tells if this page came from a click on a link outside Amazon.
 // A reload or a restored tab also has "?tag=" in the URL. If the code counts those,
 // an old session gets a new 24-hour window. That defeats the restart check.
 function isFreshClickThrough() {
-    let navType = '';
-    try { navType = performance.getEntriesByType('navigation')[0]?.type || ''; } catch { /* No Navigation Timing API. */ }
+    const { navType, referrer } = LANDING;
     // "reload" includes session restore. "back_forward" is history.
     if (navType && navType !== 'navigate') return false;
 
-    const ref = document.referrer;
-    if (ref) {
-        try { return !/(^|\.)amazon\./i.test(new URL(ref).hostname); } catch { return false; }
+    if (referrer) {
+        try { return !/(^|\.)amazon\./i.test(new URL(referrer).hostname); } catch { return false; }
     }
     // Affiliate redirect pages often remove the referrer. Thus, an empty referrer
     // counts as a click-through, but only if the navigation type is "navigate".
@@ -28,9 +37,13 @@ function isFreshClickThrough() {
 var AFFILIATE_TAG_RE = /^[\w.-]{1,64}$/;
 
 function recordAffiliateTag() {
-    const tag = new URLSearchParams(location.search).get('tag');
+    const { tag, navType } = LANDING;
     if (!tag || !AFFILIATE_TAG_RE.test(tag)) return;
-    if (session.affTag === tag && !isFreshClickThrough()) return;
+    // Some cashback links go through an Amazon redirect page. Then the referrer is
+    // Amazon, and the click looks like a link inside Amazon. If the stored session
+    // is not live, a new "navigate" with the tag is a new click. Record it.
+    const newClick = isFreshClickThrough() || (navType === 'navigate' && !currentAffiliate().live);
+    if (session.affTag === tag && !newClick) return;
     saveSession('affTag', tag);
     saveSession('affAt', Date.now());
     saveSession('affRun', RUN_ID);

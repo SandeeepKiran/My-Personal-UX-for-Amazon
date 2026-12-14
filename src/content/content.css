@@ -195,12 +195,12 @@ html[data-az="simple"] #nav-link-accountList { display: none !important; }
 .az-dropdown a.az-row-pay:hover { background: #fbeec5 !important; }
 
 .az-dot { display: inline-block !important; width: 10px !important; height: 10px !important; border-radius: 50% !important; margin-right: 12px !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1) inset !important; }
-.az-dot-deals { background: #f59e0b !important; }
-.az-dot-pay { background: #3b82f6 !important; }
+.az-dot-deals { background: #dc2626 !important; }
+.az-dot-pay { background: #d4a017 !important; }
 .az-dot-bestsellers { background: #ec4899 !important; }
 .az-dot-mini { background: #8b5cf6 !important; }
 .az-dot-sell { background: #64748b !important; }
-.az-dot-now { background: #ef4444 !important; }
+.az-dot-now { background: #2563eb !important; }
 .az-dot-meat { background: #9f1239 !important; }
 .az-dot-video { background: #0ea5e9 !important; }
 .az-dot-music { background: #f43f5e !important; }

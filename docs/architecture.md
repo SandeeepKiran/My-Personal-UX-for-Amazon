@@ -94,8 +94,9 @@ defineFeature({
 | `storage.session` in content scripts | After `setAccessLevel` | After `setAccessLevel`. If it fails, restart detection is off. |
 | Wishlist fetch | `fetch` | `content.fetch` (sends the request as the page) |
 
-`manifest.json` has both background keys. Each browser uses the key that it knows.
-`tools/build.py` removes the unused key from each store package.
+`manifest.json` has only `service_worker`. A `scripts` key makes Chrome show the warning
+"'background.scripts' requires manifest version of 2 or lower". `tools/build.py` changes
+the key to `scripts` in the Firefox package. To test in Firefox, load `dist/firefox/`.
 
 ## 6. Security choices
 

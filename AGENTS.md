@@ -26,7 +26,7 @@ Read this file first. It has the rules and a map of the code. More detail is in 
 ## 2. Map of the code
 
 ```
-manifest.json            MV3 manifest for Chrome, Edge and Firefox (one file)
+manifest.json            MV3 manifest. Chrome and Edge load it as is. build.py makes the Firefox copy
 src/shared/settings.js   Settings list (GROUPS), defaults, and the UI builders. Popup + page use it.
 src/background/          Toolbar badge (ON / OFF) and storage.session access
 src/popup/               Toolbar popup (html, css, js)

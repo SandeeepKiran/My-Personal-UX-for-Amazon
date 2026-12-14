@@ -175,6 +175,19 @@ function navGutterPatch(show) {
     node.style.setProperty('background', getComputedStyle(belt).backgroundColor || '#131921', 'important');
 }
 
+// Tells if Amazon shows its cart panel. When the panel is folded, content.css hides it.
+// Thus, set "open" for a moment, measure, and set the old value again. The browser
+// does not paint between these steps, and the observer ignores attribute changes.
+function amazonShowsCartRail(rail) {
+    const root = document.documentElement;
+    const before = root.getAttribute('data-az-ewc');
+    if (before === 'open') return rail.offsetWidth > 0;
+    root.setAttribute('data-az-ewc', 'open');
+    const width = rail.offsetWidth;
+    root.setAttribute('data-az-ewc', before);
+    return width > 0;
+}
+
 function cartRailToggle() {
     const root = document.documentElement;
     const rail = $('#nav-flyout-ewc');
@@ -185,6 +198,14 @@ function cartRailToggle() {
         return;
     }
     if (!root.hasAttribute('data-az-ewc')) root.setAttribute('data-az-ewc', session.ewcOpen ? 'open' : 'closed');
+
+    // Amazon shows its cart panel only on some pages and in a wide window. When Amazon
+    // hides the panel, the button has nothing to show. Then remove the button.
+    if (!amazonShowsCartRail(rail)) {
+        $('#az-ewc-toggle')?.remove();
+        navGutterPatch(false);
+        return;
+    }
 
     let button = $('#az-ewc-toggle');
     if (!button) {
