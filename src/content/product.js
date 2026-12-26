@@ -1,6 +1,6 @@
 // My Personal UX for Amazon: product page.
 // Features: seller badge, clutter removal, EMI and bank offers, price history and
-// reviews buttons, bigger price, extra-fee warning, coupons, and section order.
+// reviews buttons, price with the best card, bigger price, extra-fee warning, coupons, and section order.
 'use strict';
 
 // ---------- Seller ----------
@@ -300,13 +300,25 @@ function centerPriceBlock() {
         || $('#apex_desktop') || $('#corePrice_feature_div');
 }
 
+// True when an offer is for EMI only. "Non-EMI", "Cards and EMITxn" and "Not applicable on EMI orders"
+// also contain "EMI", but those offers are valid on a full payment.
+function isEmiOnly(text) {
+    if (/\bnon[- ]?emi/i.test(text)) return false;
+    const rest = text
+        .replace(/(?:\band|&|\/|\bor|,)\s*emi(?=\b|t)/gi, '')
+        .replace(/\bemi\s*(?:and\b|&|\/|or\b)/gi, '')
+        .replace(/\b(?:not (?:applicable|valid) (?:on|for)|excluding|except)\s+emi\b/gi, '');
+    return /\bemi(?:\b|t(?:xn|rxn|rnx))/i.test(rest);
+}
+
 // The old offers list has the full offer text.
 function listedBankOffers() {
     const host = $('#promotions_feature_div, #applicable_promotion_list_sec, #itembox-InstantBankDiscount');
     if (!host) return [];
     return [...new Set($$('.offers-items-content, .a-list-item, .a-truncate-full, .a-section', host)
         .map(node => (node.textContent || '').replace(/\s+/g, ' ').trim())
-        .filter(text => text.length > 20 && text.length < 300 && /bank offer|cashback|instant discount|% off on/i.test(text)))];
+        .filter(text => text.length > 20 && text.length < 300 && /bank offer|cashback|instant discount|% off on/i.test(text))
+        .filter(text => !(enabled('hideEmi') && isEmiOnly(text))))];
 }
 
 // The 2026 offers carousel shows only a summary card, for example "3 cashback offers available".
@@ -329,20 +341,81 @@ function allOffersLink() {
     return null;
 }
 
-// Reads the panel. Each group is one card name and its offers. Nothing goes into the page as HTML.
+// Reads the panel. Each group is one card in one tab ("Full payment" or "EMI plans").
+// Start at the card, not at the children of the list: the "See more" block is one child with many cards.
+// Nothing goes into the page as HTML.
 function parseCardOffers(html) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const clean = node => (node?.textContent || '').replace(/\s+/g, ' ').trim();
-    return $$('.aop-payment-offer-list > div', doc)
-        .map(group => ({
-            card: clean(group.querySelector('[id^="aop-fullpayment-"] span.a-size-base, [id^="aop-installments-"] span.a-size-base')),
-            offers: [...new Set($$('li.aop-payment-voucher-details', group)
-                .map(node => clean(node).replace(/\s*T&Cs apply\.?$/i, ''))
-                .filter(Boolean))],
-        }))
-        .filter(group => group.card && group.offers.length)
-        // "SBI Credit Card - EMI" is an EMI offer. "Hide EMI options" hides those.
-        .filter(group => !(enabled('hideEmi') && /\bemi\b/i.test(group.card)));
+    return $$('.aop-payment-offer-list [id^="aop-fullpayment-"], .aop-payment-offer-list [id^="aop-installments-"]', doc)
+        .map(node => {
+            const box = node.parentElement;
+            const name = clean(node.querySelector('span.a-size-base'));
+            // The green text is Amazon's own total for the card, for example "Save ₹1,167.95 including cashback".
+            const banner = clean(box.querySelector('.aop-saving-banner-message'));
+            const amount = banner.match(/^(?:save|get)\s*(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d+)?)/i);
+            return {
+                card: name.replace(/\s*-\s*EMI$/i, ''),
+                emi: node.id.startsWith('aop-installments-') || /\bemi\b/i.test(name),
+                amount: amount ? parseMoney(amount[1]) : null,
+                cashback: /cashback/i.test(banner),
+                // Amazon also lists offers that this product does not get, for example below a minimum price.
+                offers: [...new Set($$('li.aop-payment-voucher-details', box)
+                    .filter(item => !item.closest('[id*="ineligible"]'))
+                    .map(item => clean(item).replace(/\s*T&Cs?(?: apply)?\.?$/i, ''))
+                    .filter(Boolean))],
+            };
+        })
+        .filter(group => group.card && (group.amount || group.offers.length));
+}
+
+// Makes one entry for each card name. The entry has the best saving of that card. The highest saving is first.
+function bestCardOffers(groups) {
+    const cards = new Map();
+    for (const group of groups) {
+        let { amount, offers } = group;
+        if (enabled('hideEmi')) {
+            if (group.emi) continue;
+            offers = offers.filter(offer => !isEmiOnly(offer));
+            // Amazon's total can include the EMI offer that is gone. Do not show that total.
+            if (offers.length !== group.offers.length) amount = null;
+            if (!amount && !offers.length) continue;
+        }
+        const key = cardKey(group.card);
+        const entry = cards.get(key) || { card: group.card, best: null, all: new Set() };
+        for (const offer of offers) entry.all.add(offer);
+        if (!entry.best || (amount || 0) > (entry.best.amount || 0)) entry.best = { ...group, amount, offers };
+        cards.set(key, entry);
+    }
+    return [...cards.values()].sort((a, b) => (b.best.amount || 0) - (a.best.amount || 0));
+}
+
+var MIN_PURCHASE = /\.?\s*min(?:imum)?\.?\s+purchase(?:\s+value)?(?:\s+of)?\s*(?:₹|rs\.?|inr)\s*([\d,]+)/i;
+
+function rupees(value) {
+    const digits = Number.isInteger(value) ? 0 : 2;
+    return `₹${value.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
+// The chip text and its note. With no amount from Amazon, the text is the offer itself. Do not calculate a saving.
+function cardOfferText({ card, best, all }) {
+    // Each card has the same coupon line. Thus, show the card's own offer when there is one.
+    const main = best.offers.find(offer => !/\bcoupon\b/i.test(offer)) || best.offers[0];
+    const used = best.amount ? best.offers : [main];
+    const minimum = Math.max(0, ...used.map(offer => parseMoney(offer.match(MIN_PURCHASE)?.[1]) || 0));
+    const conditions = [
+        best.amount && used.length > 1 && `${used.length} offers combined`,
+        (best.emi || used.some(isEmiOnly)) && 'EMI only',
+        used.some(offer => /\bcoupon\b/i.test(offer)) && 'coupon needed',
+        minimum && `min. purchase ${rupees(minimum)}`,
+        (best.cashback || used.some(offer => /cashback|% back/i.test(offer))) && 'cashback paid later',
+    ].filter(Boolean);
+    // Amazon's total already includes the card's offers. Thus, count only the offers that are not in it.
+    const more = [...all].filter(offer => !used.includes(offer)).length;
+    return {
+        text: `${card}: ${best.amount ? `Save ${rupees(best.amount)}` : main.replace(MIN_PURCHASE, '')}`,
+        note: [conditions.length && `(${conditions.join(', ')})`, more && `(+${more} more)`].filter(Boolean).join(' '),
+    };
 }
 
 // One request for each offers panel URL. The result stays in memory only, and only for this page.
@@ -365,7 +438,9 @@ function loadCardOffers(url) {
             if (cardOffers.url !== url) return;
             cardOffers = { url, state: 'done', groups };
             // Draw the chips again with the card names. In "Disabled" mode, draw nothing.
-            if (!isOff()) safely('bank offers', showBankOffers);
+            if (isOff()) return;
+            safely('bank offers', showBankOffers);
+            safely('card price', showCardPrice);
         });
 }
 
@@ -388,19 +463,16 @@ function clickableChip(text, note, target) {
 
 function cardOfferChips(box, groups, link) {
     const cards = myCardList();
-    const total = groups.reduce((sum, group) => sum + group.offers.length, 0);
-    if (!cards.length) {
-        for (const group of groups.slice(0, 3)) box.append(clickableChip(`${group.card}: ${group.offers[0]}`, '', link.node));
-        return;
-    }
-    const mine = groups.filter(group => isMyCard(group.card, cards));
-    if (!mine.length) {
+    const all = bestCardOffers(groups);
+    const mine = cards.length ? all.filter(entry => isMyCard(entry.card, cards)) : all.slice(0, 3);
+    if (cards.length && !mine.length) {
+        const total = all.reduce((sum, entry) => sum + entry.all.size, 0);
         box.append(makeChip('No bank offer for your cards', 'warn', `(${total} offer${total === 1 ? '' : 's'} for other cards)`, 'bank'));
         return;
     }
-    for (const group of mine) {
-        const more = group.offers.length - 1;
-        box.append(clickableChip(`Your card, ${group.card}: ${group.offers[0]}`, more > 0 ? `(+${more} more)` : '', link.node));
+    for (const entry of mine) {
+        const { text, note } = cardOfferText(entry);
+        box.append(clickableChip(text, note, link.node));
     }
 }
 
@@ -414,7 +486,7 @@ function showBankOffers() {
 
     // The chips must agree with the offers on the page now. Amazon changes the product
     // in the page (for example a new size or colour), so compare with the last draw.
-    const state = JSON.stringify([currentAsin(), offers, summaries.map(item => item.label), link?.url || '', groups, settings.myCards]);
+    const state = JSON.stringify([currentAsin(), offers, summaries.map(item => item.label), link?.url || '', groups, settings.myCards, enabled('hideEmi')]);
     const existing = $('#az-bank');
     if (existing && existing.dataset.state === state) return;
     existing?.remove();
@@ -434,7 +506,7 @@ function showBankOffers() {
         const cards = myCardList();
         const mine = offers.filter(offer => isMyCard(offer, cards));
         if (cards.length && mine.length) {
-            for (const offer of mine) box.append(makeChip(`Your card: ${offer}`, 'good', '', 'bank'));
+            for (const offer of mine) box.append(makeChip(offer, 'good', '', 'bank'));
         } else if (cards.length) {
             box.append(makeChip('No bank offer for your cards', 'warn', `(${offers.length} offer${offers.length === 1 ? '' : 's'} for other cards)`, 'bank'));
         } else {
@@ -458,9 +530,56 @@ function hideDuplicateOffers() {
 
 defineFeature({
     name: 'bank offers',
-    keys: ['showBankOffers', 'myCards', 'minimalProductUi'],
+    keys: ['showBankOffers', 'myCards', 'hideEmi', 'minimalProductUi'],
     run: showBankOffers,
     reset() { releaseClaims('azBank'); removeFeatureNodes('bank'); removeClass('az-offers-dup'); },
+});
+
+// ---------- Price with the best card (amazon.in) ----------
+
+// Read the visible digits. On some pages the .a-offscreen text is empty.
+function shownPrice(node) {
+    const whole = (node.querySelector('.a-price-whole')?.textContent || '').replace(/\D/g, '');
+    const fraction = (node.querySelector('.a-price-fraction')?.textContent || '').replace(/\D/g, '');
+    return whole ? parseFloat(`${whole}.${fraction || 0}`) : null;
+}
+
+// One small label on the price line: "₹4,531 with SBI Credit Card".
+// The best of my cards comes first. If my cards have no saving, use the best other card, in grey.
+function showCardPrice() {
+    const anchor = $('#centerCol .priceToPay, #centerCol .apex-pricetopay-value');
+    const link = enabled('showCardPrice') && anchor ? allOffersLink() : null;
+    if (link) loadCardOffers(link.url);
+    const groups = link && cardOffers.url === link.url ? cardOffers.groups : [];
+    // An EMI saving is not a price that you can pay today. Thus, use full payment only.
+    const entries = bestCardOffers(groups.filter(group => !group.emi)).filter(entry => entry.best.amount);
+    const cards = myCardList();
+    const mine = entries.find(entry => isMyCard(entry.card, cards));
+    const entry = mine || entries[0];
+    const price = entry ? shownPrice(anchor) : null;
+    const cost = price ? price - entry.best.amount : 0;
+
+    const existing = $('#az-card-price');
+    if (!(cost > 0)) { existing?.remove(); return; }
+    const other = cards.length > 0 && !mine;
+    const title = `${rupees(price)} minus ${rupees(entry.best.amount)} ${cardOfferText(entry).note}${other ? '. This is not one of your cards.' : ''}`;
+    const state = JSON.stringify([entry.card, title]);
+    if (existing && existing.dataset.state === state && existing.parentElement === anchor.parentElement) return;
+    existing?.remove();
+
+    const label = el('span', { id: 'az-card-price', 'data-az-feature': 'cardprice', 'data-state': state, title });
+    if (other) label.classList.add('az-card-other');
+    label.append(el('b', { text: rupees(Math.round(cost)) }), el('span', { text: ` with ${entry.card}` }));
+    // The fee chip stays directly after the price.
+    const next = anchor.nextElementSibling;
+    (next?.matches('.az-chip-fee') ? next : anchor).insertAdjacentElement('afterend', label);
+}
+
+defineFeature({
+    name: 'card price',
+    keys: ['showCardPrice', 'myCards', 'hideEmi'],
+    run: showCardPrice,
+    reset() { removeFeatureNodes('cardprice'); },
 });
 
 // ---------- Buy box buttons: price history and reviews ----------
@@ -614,6 +733,14 @@ defineFeature({
     keys: ['biggerPrice'],
     run: () => setRootFlag('data-az-price', enabled('biggerPrice') && 'big'),
     reset: () => setRootFlag('data-az-price', null),
+});
+
+// CSS does the work here too. See data-az-badge in content.css.
+defineFeature({
+    name: 'discount badge',
+    keys: ['hideDiscountBadge'],
+    run: () => setRootFlag('data-az-badge', enabled('hideDiscountBadge') && 'hide'),
+    reset: () => setRootFlag('data-az-badge', null),
 });
 
 // ---------- Extra fees ----------

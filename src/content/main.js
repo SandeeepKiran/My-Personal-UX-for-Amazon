@@ -47,7 +47,7 @@ function cleanupAll() {
     for (const feature of FEATURES) safely(`reset ${feature.name}`, feature.reset);
     for (const node of $$('.az-chip, [data-az-feature]')) node.remove();
     releaseAllClaims();
-    for (const flag of ['data-az-ewc', 'data-az-nav', 'data-az-price', 'data-az-ads']) setRootFlag(flag, null);
+    for (const flag of ['data-az-ewc', 'data-az-nav', 'data-az-price', 'data-az-badge', 'data-az-ads']) setRootFlag(flag, null);
 }
 
 function applyMode() {

@@ -8,6 +8,37 @@ Each `## [x.y.z]` section is the text for the GitHub release with the tag `vx.y.
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-26
+
+### Added
+
+- **Price with your best card**: a small label next to the main price, for example "₹4,531
+  with SBI Credit Card". It is the price minus Amazon's own saving for that card. The best of
+  your cards comes first. If your cards have no saving, the best other card shows in grey.
+  Point at the label to see the conditions.
+- **Hide the discount percentage**: the red "-79%" next to the price is gone, and the price
+  starts at the left edge. Both features have a switch in the settings.
+
+### Changed
+
+- **Bank offers show the best saving for each card**, for example "SBI Credit Card: Save
+  ₹1,167.95". The amount is Amazon's own total from its offers panel. The highest saving is
+  first. A card with no amount from Amazon shows its offer text and goes last.
+- **Conditions are in the small note**: offers combined, EMI only, coupon needed, minimum
+  purchase, and cashback paid later. "(+N more)" counts only offers that are not in the total.
+- The text "Your card" is gone from the bank offers.
+
+### Fixed
+
+- **Error "Extension context invalidated"** on Chrome's Errors page. An Amazon tab that was
+  open during an extension reload or update tried to save data. Now the old tab skips the save.
+- **One chip for each card.** A card in both "Full payment" and "EMI plans" had two chips.
+- **Offers with the wrong card name.** Amazon puts many cards in one "See more" block. The
+  extension read that block as one card, so an offer for one bank showed under a different bank.
+- **Offers that the product does not get** (Amazon marks them as not eligible) do not show.
+- **Hide EMI options** now also removes EMI-only offers under a plain card name, and updates
+  the bank offers immediately.
+
 ## [5.4.0] - 2026-12-14
 
 ### Changed

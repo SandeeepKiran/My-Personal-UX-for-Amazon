@@ -18,6 +18,8 @@ All switches are on by default. "IN" means amazon.in only.
 | Key | Label | Feature (file) |
 |---|---|---|
 | `biggerPrice` | Bigger price | bigger price (`product.js`) |
+| `hideDiscountBadge` | Hide the discount percentage | discount badge (`product.js`) |
+| `showCardPrice` (IN) | Price with your best card | card price (`product.js`) |
 | `showHiddenFees` | Warn about extra fees | extra fees, delivery text (`product.js`), search fees (`search.js`), cart fees (`cart.js`) |
 | `highlightCoupon` | Highlight coupons | coupons (`product.js`) |
 | `autoApplyCoupon` | Apply coupons automatically | coupons (`product.js`) |

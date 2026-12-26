@@ -36,14 +36,22 @@ function safely(name, fn) {
 function enabled(key) { return Boolean(settings[key]) && (IS_IN || !AZ.IN_ONLY.has(key)); }
 function isOff() { return settings.mode === 'off'; }
 
+// After an extension reload or update, the old script stays in each open tab, but its storage is gone.
+// A storage call then throws at once, before .catch() can help. Thus, skip the write in an old tab.
+// The tab gets the new script when the user reloads the page.
+function store(area, values) {
+    if (!ext.runtime?.id) return Promise.resolve();
+    try { return ext.storage[area].set(values); } catch (err) { return Promise.reject(err); }
+}
+
 function save(key, value) {
     settings[key] = value;
-    ext.storage.sync.set({ settings: { ...settings } }).catch(err => console.warn('[My Personal UX] save failed:', err));
+    store('sync', { settings: { ...settings } }).catch(err => console.warn('[My Personal UX] save failed:', err));
 }
 
 function saveSession(key, value) {
     session[key] = value;
-    ext.storage.local.set({ [key]: value }).catch(() => { /* The next save tries again. */ });
+    store('local', { [key]: value }).catch(() => { /* The next save tries again. */ });
 }
 
 // Sets or removes a flag attribute on <html>. content.css reads these flags.

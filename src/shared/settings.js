@@ -27,6 +27,8 @@ var AZ = (() => {
             cards: true,
             toggles: [
                 ['biggerPrice', 'Bigger price', 'Makes the main price in the buy box larger.'],
+                ['hideDiscountBadge', 'Hide the discount percentage', 'Hides the red "-79%" next to the price.'],
+                ['showCardPrice', 'Price with your best card', 'Shows a small price next to the main price: the cost after the best saving on your cards. If your cards have no saving, it shows the best other card in grey.', true],
                 ['showHiddenFees', 'Warn about extra fees', 'Shows delivery, handling and other charges next to the price, in search results and in the cart.'],
                 ['highlightCoupon', 'Highlight coupons', 'Puts a green box around coupons, because they are easy to miss.'],
                 ['autoApplyCoupon', 'Apply coupons automatically', 'Applies the coupon when the page opens. If you remove a coupon, it stays removed.'],

@@ -26,6 +26,7 @@ Prefer a stable mark to an exact id:
 | Coupons | `[data-csa-c-owner="PromotionsDiscovery"]` | Most coupons are a "Collect Coupon" link, not a checkbox. The mark is on all three types (fixed in 3.6.0). |
 | Rails | the page structure, then the heading text | Rail names change often. `#ppd` is the product. A block after it in `#dp-container` with a carousel or a `sims-` / `sp_detail` id is a rail. `#rhf` has only rails. Keep the product content (description, details, reviews). Skip boxes that contain `#keepaContainer` or `[id^="keepa"]` (fixed in 5.3.0). |
 | Cart coupons | `.sc-clipcoupon` with `[data-csa-c-owner="PromotionsDiscovery"]` | Each box has a hidden "Coupon Collected" text. Read `innerText` (visible text), not `textContent`. Click the innermost "Clip Coupon" link, not the popover wrapper (fixed in 5.3.0). |
+| Bank offers panel | `[id^="aop-fullpayment-"]` and `[id^="aop-installments-"]`: one node for each card | Do not use the children of `.aop-payment-offer-list`: the "See more" block is one child with many cards. The green `.aop-saving-banner-message` is Amazon's total for the card (coupon, discounts and cashback together). Skip offers in `[id*="ineligible"]`. A card can be in both tabs. |
 
 ## 2. Do not do these things
 

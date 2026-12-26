@@ -7,6 +7,7 @@ Run from the project folder:
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -39,7 +40,7 @@ def test_popup_groups_settings_by_amazon_area(harness):
         "Search results", "Product page: price and offers", "Product page: helpers",
         "Product page: clutter", "Add to cart and cart", "Top bar",
     ]
-    assert popup.locator(".az-switch").count() == 31
+    assert popup.locator(".az-switch").count() == 33
 
 
 def test_popup_footer_shows_version_then_credit(harness):
@@ -102,8 +103,10 @@ def test_product_page_2026_layout(harness):
     # The cashback summary stays. The bank offers come from the "See all offers" panel.
     bank = page.locator("#az-bank .az-chip").all_inner_texts()
     assert bank[0].startswith("3 cashback offers available")
-    assert bank[1].startswith("Mousy Bank Credit Card: 10% Instant Discount")
-    assert bank[2].startswith("HDFC Bank Debit Card: ₹75 cashback")
+    assert bank[1].startswith("Mousy Bank Credit Card: Save ₹1,050.50")
+    assert bank[2].startswith("HDFC Bank Debit Card: Save ₹985.31")
+    assert bank[3].startswith("Axis Bank Credit Card: Save ₹385.31")
+    assert len(bank) == 4
     # The delivery date is bigger than the text around it.
     assert page.locator(".az-delivery-date").evaluate("n => getComputedStyle(n).fontSize") == "18px"
     assert not page.locator("#abbWrapper").is_visible()
@@ -154,7 +157,7 @@ def test_bank_offers_for_my_cards(harness):
     page = harness.open("/dp/B0MOUSY010")
     page.wait_for_timeout(600)
     bank = page.locator("#az-bank .az-chip").all_inner_texts()
-    assert any(text.startswith("Your card, HDFC Bank Debit Card: ₹75 cashback") for text in bank)
+    assert any(text.startswith("HDFC Bank Debit Card: Save ₹985.31") for text in bank)
     assert not any("Mousy Bank" in text for text in bank)
 
     # Case, spaces and dots do not matter: "MOUSYBANK" is "Mousy Bank".
@@ -162,7 +165,131 @@ def test_bank_offers_for_my_cards(harness):
     popup.locator(".az-cards input").press("Enter")
     page.wait_for_timeout(800)
     bank = page.locator("#az-bank .az-chip").all_inner_texts()
-    assert any(text.startswith("Your card, Mousy Bank Credit Card") for text in bank)
+    assert any(text.startswith("Mousy Bank Credit Card: Save ₹1,050.50") for text in bank)
+
+
+def _set_cards(popup, value):
+    popup.locator("#tab-settings").click()
+    popup.locator(".az-cards input").fill(value)
+    popup.locator(".az-cards input").press("Enter")
+
+
+def _card_chips(page):
+    texts = page.locator("#az-bank .az-chip").all_inner_texts()
+    return [text for text in texts if "offers available" not in text]
+
+
+def test_bank_offers_best_saving_for_each_card(harness):
+    """One chip for each card, with Amazon's own saving. The highest saving is first."""
+    popup = harness.popup()
+    _set_cards(popup, "mousy, hdfc, axis")
+    page = harness.open("/dp/B0MOUSY010")
+    chips = _card_chips(page)
+    # ₹1,050.50 is more than ₹985.31: the amounts sort as numbers. HDFC is first in Amazon's list.
+    # The debit card has no amount from Amazon, so it goes last. "Up to INR 1500" is not a saving.
+    assert [text.split(":")[0] for text in chips] == [
+        "Mousy Bank Credit Card", "HDFC Bank Debit Card", "Axis Bank Credit Card", "Mousy Savings Debit Card"]
+    assert chips[0].startswith("Mousy Bank Credit Card: Save ₹1,050.50 ")
+    assert "Up to INR 1500 off" in chips[3]
+    assert "Save" not in chips[3]
+    # The note has the conditions. "+1 more" is the one offer that the saving does not include.
+    for part in ("4 offers combined", "coupon needed", "min. purchase ₹5,000", "cashback paid later", "(+1 more)"):
+        assert part in chips[0], part
+    assert "min. purchase ₹2,490" in chips[3]
+    assert not any("EMI only" in text for text in chips)
+    assert not any("Your card" in text for text in chips)
+
+
+def test_bank_offers_see_more_block_has_many_cards(harness):
+    """Amazon puts many cards in one "See more" block. An offer must not get the name of a different card."""
+    popup = harness.popup()
+    _set_cards(popup, "axis, scapia")
+    page = harness.open("/dp/B0MOUSY010")
+    chips = _card_chips(page)
+    # The Scapia offer is not eligible for this product, so it has no chip.
+    assert len(chips) == 1
+    assert chips[0].startswith("Axis Bank Credit Card: Save ₹385.31")
+    assert "Scapia" not in chips[0]
+
+
+def test_bank_offers_emi_only_follows_the_hide_emi_switch(harness):
+    popup = harness.popup()
+    _set_cards(popup, "mousy")
+    page = harness.open("/dp/B0MOUSY010")
+    # On (default): the EMI-only offer under a plain card name goes. The offer for cards and EMI stays.
+    assert not any("Mousy Plus" in text for text in _card_chips(page))
+    assert _card_chips(page)[0].startswith("Mousy Bank Credit Card: Save ₹1,050.50")
+
+    popup.locator('[data-az-key="hideEmi"]').click()
+    page.wait_for_timeout(800)
+    chips = _card_chips(page)
+    assert chips[0].startswith("Mousy Plus Credit Card: Save ₹2,000")
+    assert "EMI only" in chips[0]
+    # One chip for a card in both tabs. The EMI saving is the best one now, and the note says so.
+    mousy = [text for text in chips if text.startswith("Mousy Bank Credit Card")]
+    assert len(mousy) == 1
+    assert mousy[0].startswith("Mousy Bank Credit Card: Save ₹1,200")
+    assert "EMI only" in mousy[0]
+
+
+def test_price_line_shows_the_best_of_my_cards(harness):
+    popup = harness.popup()
+    _set_cards(popup, "axis, hdfc")
+    page = harness.open("/dp/B0MOUSY010")
+    label = page.locator("#az-card-price")
+    # HDFC saves more than Axis. Mousy Bank saves the most, but it is not one of my cards.
+    # ₹5,699 - ₹985.31 = ₹4,713.69
+    assert label.inner_text() == "₹4,714 with HDFC Bank Debit Card"
+    assert "az-card-other" not in (label.get_attribute("class") or "")
+    # On the price line, to the right of the price. The fee chip stays directly after the price.
+    assert page.locator("#centerCol .priceToPay + .az-chip-fee + #az-card-price").count() == 1
+    price, box = page.locator("#centerCol .priceToPay").bounding_box(), label.bounding_box()
+    assert box["x"] > price["x"] + price["width"]
+    assert abs((box["y"] + box["height"] / 2) - (price["y"] + price["height"] / 2)) < 3
+
+
+def test_price_line_uses_another_card_when_mine_have_no_saving(harness):
+    popup = harness.popup()
+    _set_cards(popup, "kotak")
+    page = harness.open("/dp/B0MOUSY010")
+    label = page.locator("#az-card-price")
+    # ₹5,699 - ₹1,050.50 = ₹4,648.50. The EMI total of ₹1,200 is not used.
+    assert label.inner_text() == "₹4,649 with Mousy Bank Credit Card"
+    assert "az-card-other" in label.get_attribute("class")
+    assert "not one of your cards" in label.get_attribute("title")
+
+
+def test_price_label_follows_a_price_change(harness):
+    page = harness.open("/dp/B0MOUSY010")
+    page.evaluate("document.querySelector('#centerCol .a-price-whole').textContent = '6,699'")
+    page.wait_for_timeout(600)
+    assert page.locator("#az-card-price").all_inner_texts() == ["₹5,649 with Mousy Bank Credit Card"]
+    # A product with no offers: the label goes away.
+    page.evaluate("() => { document.querySelector('#smx_feature_div').remove(); document.body.append(document.createElement('div')); }")
+    page.wait_for_timeout(500)
+    assert page.locator("#az-card-price").count() == 0
+
+
+def test_discount_badge_and_card_price_have_switches(harness):
+    page = harness.open("/dp/B0MOUSY010")
+    badge = page.locator("#centerCol .savingsPercentage")
+    assert not badge.is_visible()
+    popup = harness.popup()
+    popup.locator("#tab-settings").click()
+    popup.locator('[data-az-key="hideDiscountBadge"]').click()
+    popup.locator('[data-az-key="showCardPrice"]').click()
+    page.wait_for_timeout(600)
+    assert badge.is_visible()
+    assert page.locator("#az-card-price").count() == 0
+
+
+def test_old_offer_list_has_no_your_card_prefix(harness):
+    popup = harness.popup()
+    _set_cards(popup, "hdfc")
+    page = harness.open("/dp/B0MOUSY001")
+    chips = _card_chips(page)
+    assert len(chips) == 1
+    assert chips[0].startswith("Bank Offer: ₹75 cashback on HDFC")
 
 
 def test_bank_offers_refresh_when_the_product_changes(harness):
@@ -384,3 +511,31 @@ def test_hidden_cart_panel_extends_cashback_banner(harness):
     banner = page.locator("#az-cashback").bounding_box()
     width = page.evaluate("document.documentElement.clientWidth")
     assert abs(banner["x"] + banner["width"] - width) <= 1
+
+
+def _errors_in_old_tab_after_reload():
+    """Uses its own browser: the reload stops the service worker that the other tests share."""
+    errors = []
+    with launch() as h:
+        page = h.open("/dp/B0MOUSY010")
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: errors.append(message.text) if "[My Personal UX]" in message.text else None)
+        h.context.service_workers[0].evaluate("setTimeout(() => chrome.runtime.reload(), 50)")
+        page.wait_for_timeout(1000)
+        page.locator("#az-fab").click()
+        # The first click saves a setting. The second click saves the open groups.
+        page.locator('#az-panel [data-az-key="biggerPrice"]').evaluate("node => node.click()")
+        page.locator("#az-panel .az-group-head").first.evaluate("node => node.click()")
+        page.wait_for_timeout(500)
+        # The old tab still works for its own page.
+        price_flag = page.locator("html").get_attribute("data-az-price")
+    return errors, price_flag
+
+
+def test_old_tab_is_quiet_after_an_extension_reload():
+    """After a reload or an update, the script in an open tab stays, but its storage is gone."""
+    # Playwright's sync API permits one instance for each thread.
+    with ThreadPoolExecutor(1) as pool:
+        errors, price_flag = pool.submit(_errors_in_old_tab_after_reload).result()
+    assert errors == []
+    assert price_flag is None
